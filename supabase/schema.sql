@@ -1,4 +1,4 @@
--- FlowAI Supabase schema
+ -- FlowAI Supabase schema
 -- MVP multi-workspace: Auth + Workspaces + Documents + Chat + Agents + Automations
 -- This script is designed for a fresh Supabase project and is re-runnable for development.
 -- IMPORTANT: embedding dimension is provisional (1536) and must match the embeddings model chosen later.
@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS public.workspaces (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
   slug text NOT NULL UNIQUE,
-  owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  owner_id uuid NOT NULL DEFAULT auth.uid() REFERENCES public.profiles(id) ON DELETE RESTRICT,
   description text,
   plan_tier text NOT NULL DEFAULT 'trial',
   plan_id uuid,
@@ -219,6 +219,10 @@ BEGIN
       ON DELETE SET NULL;
   END IF;
 END $$;
+
+-- Ensure existing databases also default workspace ownership to the authenticated user.
+ALTER TABLE public.workspaces
+  ALTER COLUMN owner_id SET DEFAULT auth.uid();
 
 -- ============================================================
 -- 4. INDEXES
