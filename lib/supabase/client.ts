@@ -1,18 +1,22 @@
  import { createBrowserClient } from "@supabase/ssr";
 
 export function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  const publishableKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   console.log("SUPABASE CLIENT CONFIG", {
     url,
-    hasAnonKey: Boolean(anonKey),
-    anonKeyLength: anonKey?.length ?? 0,
+    hasPublishableKey:
+      Boolean(publishableKey),
+    publishableKeyLength:
+      publishableKey?.length ?? 0,
   });
 
   return createBrowserClient(
     url!,
-    anonKey!,
+    publishableKey!,
   );
 }
