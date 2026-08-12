@@ -52,23 +52,6 @@ export default function OnboardingPage() {
         return;
       }
 
-      /*
-       * Temporary authentication diagnostic.
-       *
-       * This checks whether the JWT used by the browser
-       * is also visible to Postgres through auth.uid().
-       */
-      const {
-        data: authDebug,
-        error: authDebugError,
-      } = await supabase.rpc("debug_auth_uid");
-
-      console.log("AUTH DEBUG", {
-        browserUserId: user.id,
-        databaseAuthUid: authDebug,
-        error: authDebugError?.message ?? null,
-      });
-
       const name = workspaceName.trim();
 
       if (!name) {
@@ -79,18 +62,24 @@ export default function OnboardingPage() {
 
       const slug = makeSlug(name);
 
-      const {
-        data: workspace,
-        error: workspaceError,
-      } = await supabase
-        .from("workspaces")
-        .insert({
-          name,
-          slug,
-          owner_id: user.id,
-        })
-        .select("id")
-        .single();
+      /*
+       * Generate the workspace ID on the client.
+       *
+       * This allows us to insert the workspace without
+       * using .select("id"), avoiding a SELECT RLS check
+       * during the INSERT ... RETURNING operation.
+       */
+      const workspaceId = crypto.randomUUID();
+
+      const { error: workspaceError } =
+        await supabase
+          .from("workspaces")
+          .insert({
+            id: workspaceId,
+            name,
+            slug,
+            owner_id: user.id,
+          });
 
       if (workspaceError) {
         throw new Error(
@@ -98,18 +87,17 @@ export default function OnboardingPage() {
         );
       }
 
-      if (!workspace) {
-        throw new Error(
-          "Workspace was not created.",
-        );
-      }
+      /*
+       * The AFTER INSERT trigger creates the corresponding
+       * workspace_members record for the owner.
+       */
 
       const {
         error: profileError,
       } = await supabase
         .from("profiles")
         .update({
-          default_workspace_id: workspace.id,
+          default_workspace_id: workspaceId,
         })
         .eq("id", user.id);
 
